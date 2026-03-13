@@ -1,0 +1,303 @@
+# AI 视频管道：文本→提示词 全流程审查报告
+
+## 流程概览
+
+```mermaid
+flowchart TD
+    A["📄 小说原文"] --> B["Agent 0+1\n合并提取\n0_1-mergedElementsCopywriting.ts"]
+    B --> C["elements\n角色 + 环境"]
+    B --> D["copywriting\nlines[] 文案数组"]
+    
+    D --> E["Agent 1.5\n情绪分析\n1_5-emotionAnalysis.ts"]
+    D --> F["Agent 2\n导演分镜\n2-director.ts"]
+    C --> E
+    C --> F
+    
+    E --> G["EmotionAnalysisOutput\nscenes[] 情绪数组"]
+    F --> H["DirectorScript\nscenes[] 分镜脚本"]
+    
+    H --> I["Agent 3\n画面提示词\n3-imagePrompt.ts"]
+    C --> I
+    
+    G --> J["mergeStepsToParsedChapter\norchestrator.ts"]
+    H --> J
+    I --> J
+    C --> J
+    
+    J --> K["✅ ParsedChapter\n最终输出"]
+```
+
+---
+
+## 🔴 严重问题（逻辑 Bug）
+
+### 问题 1：情绪分析（1.5）与导演分镜（2）之间的 sceneNumber 对不上
+
+**位置**：[orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L260 + [1_5-emotionAnalysis.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/1_5-emotionAnalysis.ts)
+
+**问题描述**：
+
+- Agent 1.5（情绪分析）的输入是 `lines[]` 文案数组，`sceneNumber` 从 1 开始，每行对应一句文案。
+- Agent 2（导演分镜）的输入是整段 [copywriting](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/2-director.ts#475-481) 字符串，会**自行合并多句话为一个分镜**。
+
+导演规则写明："每 100 字原文产出 4~5 个分镜"，但情绪分析是**逐句**输出的。例如原文 15 句，情绪分析产出 15 个 [EmotionalScene](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/1_5-emotionAnalysis.ts#69-70)，而导演只产出 6 个 [Scene](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/types.ts#124-125)。
+
+**合并时查找逻辑**（[orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L260）：
+```typescript
+const emotionScene = step1_5_emotion.scenes.find(
+  e => e.sceneNumber === directorScene.sceneNumber
+);
+```
+
+用导演的 scene 编号去匹配情绪分析的 scene 编号，**两者的编号体系完全不同**，大量情绪数据会匹配不到（返回 `undefined`），情绪信息在合并时被静默丢弃。
+
+**影响**：`Scene.mood`、`Scene.emotionIntensity` 大概率为 `undefined`，反应镜头的运镜选择退化为静默 fallback。
+
+**修复建议**：
+- 方案 A（推荐）：情绪分析也以整段文案为输入，让 LLM 同时输出整体情绪，而非逐句情绪（因为导演已经在做合并）。
+- 方案 B：在 orchestrator 中，用 [line](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/1_5-emotionAnalysis.ts#196-201) 文本本身做匹配而非编号：`step1_5_emotion.scenes.find(e => e.text === directorScene.line)`。
+- 方案 C：弃用情绪分析 Agent，将情绪信息融入 Agent 2（导演）提示词中直接输出。
+
+---
+
+### 问题 2：情绪分析产出未传入导演 Agent
+
+**位置**：[orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L176-188
+
+**问题描述**：
+
+Agent 1.5 和 Agent 2 是**并行执行**的：
+
+```typescript
+const [step1_5, step2] = await Promise.all([
+  analyzeEmotions(...),
+  generateDirectorScript(...)
+]);
+```
+
+但导演 Agent（step2）的输入根本没有情绪数据：
+
+```typescript
+generateDirectorScript({
+  copywriting: step1.copywriting,
+  artStyle,
+  characters: ...,
+  environments: ...  // 没有 emotions 字段！
+})
+```
+
+所以情绪分析的结果**完全没有被用于指导导演**。导演 Prompt 中也没有情绪相关的输入变量。Agent 1.5 做的工作对 Agent 2 的输出没有任何影响。
+
+**影响**：情绪分析是一次完全浪费的 LLM 调用（时间 + Token）。
+
+**修复建议**：
+- 方案 A（推荐）：将情绪分析串行化，先等 1.5 完成，再将情绪数据传给 Agent 2：
+  ```typescript
+  const step1_5 = await analyzeEmotions(...);
+  const step2 = await generateDirectorScript({
+    ...,
+    emotionGuide: formatEmotionsForPrompt(step1_5)
+  });
+  ```
+- 方案 B：彻底移除 Agent 1.5，将情绪分析嵌入导演 Prompt 作为输出字段。
+
+---
+
+### 问题 3：3-imagePrompt.ts 并发批次可能打乱顺序
+
+**位置**：[3-imagePrompt.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts) L302-320
+
+**问题描述**：
+
+```typescript
+const batchPromises = batches.map(...);
+const results = await Promise.all(batchPromises);
+const allPrompts = results.flat();
+allPrompts.sort((a, b) => a.sceneNumber - b.sceneNumber);
+```
+
+使用 `Promise.all` 并发处理批次，然后用 `sceneNumber` 排序。但每个批次的 sceneNumber 是由 LLM 生成的，**LLM 可能不严格按传入的 sceneNumber 输出**，或在分批切割时边界附近的场景序号混乱。
+
+另外，批次切割时 [chunkArray(directorScript.scenes, 5)](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts#223-233) 会打乱场景编号的连续性（第二批从第 6 个 scene 开始，LLM 不知道上下文），导致第二批 LLM 可能从 sceneNumber=1 重新开始输出。
+
+**影响**：最终提示词顺序错乱，或多个 scene 使用相同的 sceneNumber。
+
+**修复建议**：在每个批次的 prompt 中显式传入当前批次的起始 sceneNumber，要求 LLM 从该编号延续：
+```typescript
+// 在 generateBatchImagePrompts 中
+const startSceneNumber = batchIndex * BATCH_SIZE + 1;
+// 加入 prompt：`注意：本批次的第一个 scene 编号从 ${startSceneNumber} 开始`
+```
+
+---
+
+## 🟡 中等问题（提示词逻辑缺陷）
+
+### 问题 4：导演 Prompt 规则相互矛盾
+
+**位置**：[2-director.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/2-director.ts) L182 vs L188
+
+**矛盾点**：
+
+```
+规则 1.1: "每 100 字原文产出 4~5 个分镜，不超过 6 个"
+规则 1.5: "15-30 秒短片 = 8~12 个 shots (含拆分)"
+```
+
+- 若一段 200 字的原文，规则 1.1 要求产出 8-10 个分镜，不超过 12 个；
+- 但规则 1.5 限制整个视频 8~12 个 shots（含拆分），这两个数字体系混用（分镜 vs shots）会让 LLM 困惑。
+
+**另一矛盾**：第 5 条时长规则中，shots 级别 `duration` 范围是 `0.3-2.0 秒`（L460注释），但 Schema 定义（L112）允许 `0.3-5.0 秒`，两处不一致。
+
+**修复建议**：统一使用"shots"或"分镜"一个术语，明确分镜=Scene，镜头=Shot。
+
+---
+
+### 问题 5：环境匹配逻辑过于简单
+
+**位置**：[orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L75-106
+
+**问题描述**：
+
+```typescript
+function matchEnvironment(sceneIndex, environments, copywriting) {
+  // 从当前场景向前回溯，查找最近的环境引用
+  for (let i = sceneIndex; i >= 0; i--) {
+    const line = copywriting[i];
+    for (const env of environments) {
+      if (line.includes(env.name)) return env;
+    }
+    if (envChangeKeywords.some(k => line.includes(k))) break;
+  }
+  return environments[0]; // 默认第一个
+}
+```
+
+- 回溯用的是 `step2_director.scenes.map(s => s.line || '')` —— 但 [line](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/1_5-emotionAnalysis.ts#196-201) 是导演输出的台词，不是原始文案，导演的台词未必包含环境名。
+- 环境匹配实际上几乎永远走到最后的 `return environments[0]`，退化为"始终用第一个环境"。
+
+**修复建议**：用情绪分析或额外的上下文追踪来维护当前活跃环境，而非靠字符串匹配 line。
+
+---
+
+### 问题 6：0-elementsExtraction.ts 文件存在重复注释（死代码）
+
+**位置**：[0-elementsExtraction.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/0-elementsExtraction.ts) L178-184
+
+```typescript
+/**
+ * 提取小说中的角色和环境
+/**
+ * 提取小说中的角色和环境
+/**
+ * 提取小说中的角色和环境
+```
+
+JSDoc 注释被复制了 3 次，应该清理。另外，`elementsExtractionChain` 和 [extractElements](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/0-elementsExtraction.ts#178-199) 两个导出在 orchestrator 中**均无被使用**（orchestrator 导入的是 [mergedElementsCopywriting](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/0_1-mergedElementsCopywriting.ts#278-324)），两个函数都是死代码。
+
+---
+
+### 问题 7：characterName 匹配逻辑使用 `\b` 词边界在中文中失效
+
+**位置**：[orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L64-69
+
+```typescript
+function matchCharacters(line: string, characters: Character[]): Character[] {
+  return characters.filter(c => {
+    const regex = new RegExp(`\\b${escapeRegExp(c.name)}\\b`, 'u');
+    return regex.test(line);
+  });
+}
+```
+
+`\b` 词边界在中文中不起作用。中文没有空格分隔词，`\b` 匹配的是 ASCII 单词边界，对"顾玄"、"林雪"这类中文名是无效的。
+
+**影响**：匹配实际上退化为 `line.includes(c.name)` —— 短名字（如「玄」）会错误匹配长名字（如「叶玄」）。
+
+**修复建议**：
+```typescript
+// 直接使用 includes，并在必要时检查前后字符
+return line.includes(c.name);
+// 或者用更精细的上下文感知匹配
+```
+
+---
+
+## 🟢 小问题（代码质量）
+
+### 问题 8：utils.ts 里的重试 mock 回复写死了中文
+
+**位置**：[utils.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/utils.ts) L180
+
+```typescript
+messages.push({ role: 'assistant', content: "抱歉出现了格式错误，能把错误日志发给我，我来修正并重新输出合法的 JSON 吗？" });
+```
+
+这是一段 mock 的 assistant 回复，用于构造多轮对话的上下文。但这句话本身是 assistant 说"能把日志给我吗"，然后下一条 user 消息就直接给了错误信息——逻辑上勉强说得通，但更标准的做法是 assistant 直接说"好的，我来修正"，然后 user 告诉你错在哪里。当前写法让 LLM 的角色扮演有点奇怪。
+
+---
+
+### 问题 9：两套 Schema 定义重复（DRY 违反）
+
+[0-elementsExtraction.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/0-elementsExtraction.ts)、[0_1-mergedElementsCopywriting.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/0_1-mergedElementsCopywriting.ts)、[types.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/types.ts) 三个文件中都定义了几乎相同的 `CharacterSchema`、`EnvironmentSchema`、`VisualTraitsSchema`。这会导致三处定义不同步的风险。
+
+**建议**：将 Schema 统一定义在 [types.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/types.ts) 中，其他文件从 [types.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/types.ts) 导入。
+
+---
+
+### 问题 10：3-imagePrompt.ts 传入角色信息格式不够丰富
+
+**位置**：[3-imagePrompt.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts) L184-193（chain）和 [orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) L198-205
+
+orchestrator 传入了 `visualTraits` 和 `basePrompt`，但 chain 版本只用 `name: description`：
+
+```typescript
+// chain 版本（L192）
+return input.characters.map((c) => `${c.name}: ${c.description || ''}`).join('\n');
+```
+
+```typescript
+// orchestrator 版本（L199-204）
+step0.characters.map(c => ({
+  name: c.name,
+  description: c.description,
+  visualTraits: c.visualTraits,
+  basePrompt: c.basePrompt,
+}))
+```
+
+但 [generateImagePrompts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts#274-330)（L297-299）最终转换方式：
+```typescript
+const charactersStr = characters && characters.length > 0
+  ? JSON.stringify(characters, null, 2)  // 传入完整 JSON
+  : '暂无角色';
+```
+
+Image Prompt 会收到完整的角色 JSON，这是对的；但提示词模板中的角色描述规则（L101-103）只提到 `Name + appearance + expression`，没有引导 LLM 使用 `basePrompt` 字段，导致花了 token 传入 `basePrompt` 但 LLM 不知道怎么用。
+
+**建议**：在 Prompt 规则中加一条：优先使用角色的 `basePrompt` 字段作为人物描述基础。
+
+---
+
+## 📊 总结
+
+| 优先级 | 问题 | 位置 | 影响 |
+|--------|------|------|------|
+| 🔴 P0 | 情绪分析 sceneNumber 与导演分镜不对齐 | orchestrator L260 | 情绪数据全部静默丢失 |
+| 🔴 P0 | 情绪分析结果未传入导演 Agent（并行导致） | orchestrator L176 | Agent 1.5 是无效调用 |
+| 🔴 P1 | 图片提示词批处理可能输出乱序 sceneNumber | 3-imagePrompt L302 | 提示词顺序错乱 |
+| 🟡 P2 | 导演 Prompt 分镜数量规则矛盾 | 2-director L182/188 | LLM 行为不确定 |
+| 🟡 P2 | 环境匹配几乎永远退化为默认值 | orchestrator L75 | 所有场景用同一环境 |
+| 🟡 P2 | `\b` 词边界中文失效 | orchestrator L64 | 角色匹配不准确 |
+| 🟢 P3 | 重复 JSDoc + 死代码 | 0-elementsExtraction | 代码维护问题 |
+| 🟢 P3 | 三处 CharacterSchema 重复定义 | 多文件 | 维护风险 |
+| 🟢 P3 | basePrompt 传入但 Prompt 未引导使用 | 3-imagePrompt | Token 浪费 |
+
+---
+
+## 建议修复优先顺序
+
+1. **先修 P0-1（情绪串行化）**：将 Agent 1.5 改为串行，将结果传给 Agent 2，并在合并时用文本匹配而非编号匹配情绪。
+2. **再修 P0-2（或直接弃用 Agent 1.5）**：评估是否保留独立情绪分析，还是合并入导演 Prompt。
+3. **修图片提示词批次序号问题**：在每批次 prompt 中注入起始 sceneNumber。
+4. **修环境匹配**：简化为"始终传所有环境给导演，让导演自己在 description 里体现"，而非在代码里做粗糙的字符串匹配。

@@ -1,0 +1,168 @@
+# Scene ↔ Shots 嵌套 vs 扁平化 分析
+
+## 当前状态总结
+
+你的管道中存在 **两层不一致的"扁平化"**，导致了语义丢失和冗余代码。
+
+### 1. 数据流总览
+
+```mermaid
+graph LR
+  A["Agent 2 (Director)"] -->|"Scene[].shots[]<br>嵌套结构"| B["Agent 3 (ImagePrompt)"]
+  B -->|"prompts[].shots[]<br>嵌套结构"| C["4-directorsCutFormatter"]
+  C -->|"扁平 shots[]"| D["DirectorsCutOutput"]
+  A -->|"Scene[].shots[]<br>嵌套结构"| E["orchestrator.ts<br>mergeStepsToParsedChapter"]
+  E -->|"⚠️ 扁平化展开: 1 shot → 1 Scene"| F["ParsedChapter.scenes[]"]
+  F --> G["Chapter.scenes[]<br>(domain/chapter.ts)"]
+  G --> H["数据库 / 前端"]
+```
+
+### 2. 三种数据结构对比
+
+| 阶段 | 类型 | 结构 | Scene : Shot 关系 |
+|------|------|------|-------------------|
+| **Agent 2 输出** | `DirectorScript.scenes[]` | 嵌套 `Scene.shots[]` | 1 Scene = N Shots ✅ |
+| **Agent 3 输出** | `ImagePromptsOutput.prompts[]` | 嵌套 `prompts[].shots[]` | 1 Scene = N Shots ✅ |
+| **orchestrator 合并后** | `ParsedChapter.scenes[]` | ⚠️ **扁平化**: 每个 shot 变成独立 Scene | 1 Scene = 1 Shot ❌ |
+| **domain Scene** | `Chapter.scenes[]` | 完全扁平 | 1 Scene = 1（无 shot 概念）❌ |
+| **DirectorsCut 输出** | `DirectorsCutOutput.shots[]` | 扁平 | 同样是全部展开 ❌ |
+
+---
+
+## 扁平化带来的问题
+
+### ❌ 问题 1：语义信息丢失 — 同一段台词的镜头切换关系消失
+
+Agent 2 精心设计的 "说话者→听者反应→说话者" 三镜头叙事结构，在扁平化后变成了 3 个独立的 Scene，**丢失了它们属于同一段台词的信息**。
+
+```
+# Agent 2 输出（语义丰富）
+Scene 3: "你真的要这么做吗？你知道这意味着什么吗？"
+  ├── Shot 0: speaker (顾玄) — 0.8s
+  ├── Shot 1: listener (顾德海, 震惊反应) — 0.8s  
+  └── Shot 2: speaker (顾玄, 继续) — 0.8s
+
+# orchestrator 扁平化后（语义丢失）
+Scene 5: narration="你真的要这么做吗？..." (仅第一个 shot 有 narration)
+Scene 6: narration=undefined                 (反应镜头，无文本)
+Scene 7: narration=undefined                 (继续，无文本)
+```
+
+**后果**：
+- TTS 不知道 Scene 6/7 是同一段台词的一部分
+- 前端无法将这 3 个 Scene 作为"一组"展示
+- 视频合成时无法还原 "说话中切换视角" 的效果
+- `sceneNumber` 被重新编号，与 Agent 2 的原始编号脱节
+
+### ❌ 问题 2：narration 只挂载在第一个 shot
+
+[orchestrator.ts:L314](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts#L314):
+```typescript
+narration: isFirstShot && scene.line ? { ... } : undefined,
+```
+
+意味着同一段台词的后续 shot（如反应镜头、后续说话）完全没有 narration 信息。
+
+### ❌ 问题 3：domain Scene 类型没有 shots 概念
+
+[domain/scene.ts](file:///Users/dcy/ai-video/src/types/domain/scene.ts) 的 [Scene](file:///Users/dcy/ai-video/src/types/domain/scene.ts#74-111) 接口完全没有嵌套 shot 的能力：
+
+```typescript
+export interface Scene {
+  id: string;
+  order: number;
+  narration?: { text, pov, ... };
+  visual: SceneVisual;        // 只有 1 个 visual
+  characters: SceneCharacterRef[];
+  audio: SceneAudio;
+  timeline: SceneTimeline;
+  assets: SceneAssets;
+  // ❌ 没有 shots[] 字段
+}
+```
+
+### ❌ 问题 4：两条输出路径同时扁平化，但规则不同
+
+- [mergeStepsToParsedChapter](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts#218-420) → 扁平化到 `ParsedChapter.scenes[]`（给数据库用）
+- [formatToDirectorsCut](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/4-directorsCutFormatter.ts#258-364) → 扁平化到 `DirectorsCutOutput.shots[]`（给自动化流程用）
+
+两者的扁平化逻辑**各写一遍**，容易不一致。
+
+---
+
+## 建议：应该保持嵌套结构
+
+### ✅ 推荐方案：domain Scene 添加 shots 字段
+
+```typescript
+// domain/scene.ts — 推荐改动
+export interface SceneShot {
+  shotIndex: number;
+  type: 'speaker' | 'listener' | 'detail' | 'environment' | 'transition';
+  characterName?: string;
+  characterState?: { pose: string; expression: string; gaze: string };
+  visual: SceneVisual;           // 每个 shot 有独立的视觉配置
+  motionType: MotionType;
+  duration: number;              // 秒
+  lipSyncText?: string;
+  isReactionShot?: boolean;
+  soundEffect?: string;
+  assets?: SceneAssets;          // 每个 shot 独立的资源
+}
+
+export interface Scene {
+  id: string;
+  order: number;                 // Scene 级别的顺序
+  narration?: { text, pov, ... };
+  sceneType?: SceneType;
+  dialogueScene?: DialogueSceneDetail;
+
+  // ✅ 核心改动：嵌套 shots
+  shots: SceneShot[];            // 1 Scene = N Shots
+
+  // ✅ 场景级别的信息（不再放在 visual 里）
+  environment?: { name: string; description: string };
+  characters: SceneCharacterRef[];
+  emotion?: { type: string; intensity: number };
+  
+  // 时间轴和资源
+  audio: SceneAudio;
+  timeline: SceneTimeline;
+  totalDuration: number;         // = sum(shots.duration)
+}
+```
+
+### 优势
+
+| 方面 | 扁平化（当前） | 嵌套（推荐） |
+|------|---------------|-------------|
+| 语义保留 | ❌ 丢失 shot 间关系 | ✅ 保留完整叙事逻辑 |
+| TTS 对齐 | ❌ narration 碎片化 | ✅ 一段台词统一管理 |
+| 视频合成 | ❌ 无法还原"说话中切换镜头" | ✅ shot 时间轴清晰 |
+| 前端展示 | ❌ 所有 Scene 等价 | ✅ 可按 Scene 分组折叠 |
+| 代码复杂度 | ❌ 两处扁平化逻辑 | ✅ orchestrator 直接映射 |
+| Agent 2 对齐 | ❌ sceneNumber 重新编号 | ✅ 1:1 对应 |
+
+### 需要改动的文件
+
+| 文件 | 改动内容 |
+|------|---------|
+| [domain/scene.ts](file:///Users/dcy/ai-video/src/types/domain/scene.ts) | 添加 `SceneShot` 接口，[Scene](file:///Users/dcy/ai-video/src/types/domain/scene.ts#74-111) 添加 `shots[]` |
+| [chapterParser/types.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/types.ts) | `SceneSchema` 同步添加 shots |
+| [orchestrator.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts) | [mergeStepsToParsedChapter](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/orchestrator.ts#218-420) 保持嵌套，不再逐 shot 展开 |
+| [4-directorsCutFormatter.ts](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/4-directorsCutFormatter.ts) | 可选：保持扁平化（仅作为最终生产输出用） |
+| 前端组件 | 需要适配嵌套 Scene → Shot 的 UI 展示 |
+| 数据库 Schema | 如果有对 scenes 的持久化，需同步更新 |
+
+---
+
+## 结论
+
+> **应该保持 Scene → Shots 的嵌套结构。**
+
+当前的扁平化是有损转换，丢失了 Agent 2 精心设计的叙事语义。建议：
+
+1. **domain Scene 类型** 添加 `shots: SceneShot[]` 字段
+2. **orchestrator** 改为保持嵌套结构（1 Director Scene → 1 ParsedChapter Scene，内含 N shots）
+3. **只在最终输出层**（[formatToDirectorsCut](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/4-directorsCutFormatter.ts#258-364)、视频合成脚本）按需扁平化
+4. 遵循 **"尽晚扁平化"** 原则 — 数据链路中越靠上游，越要保持丰富结构

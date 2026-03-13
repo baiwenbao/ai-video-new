@@ -1,0 +1,148 @@
+{
+  "version": "1.0",
+  "updated": "2026-03-08",
+  "description": "动态漫音频资源配置",
+  
+  "audioLevels": {
+    "voice": -6,
+    "keySfx": -12,
+    "bgm": -18,
+    "bgmDialogue": -20,
+    "bgmBattle": -16,
+    "environment": -25,
+    "unit": "dB"
+  },
+  
+  "outputSettings": {
+    "format": "mp3",
+    "sampleRate": 44100,
+    "bitrate": 192,
+    "loudnessTarget": -14,
+    "loudnessUnit": "LUFS",
+    "truePeakCeiling": -1
+  },
+  
+  "templates": {
+    "opening": {
+      "name": "开篇 3 秒高潮",
+      "bgmLevel": -16,
+      "sfxChain": [
+        { "file": "blackscreen_01", "time": 0.0, "level": -10 },
+        { "file": "environment", "time": 0.3, "level": -20 },
+        { "file": "bgm_intro", "time": 0.5, "level": -16 },
+        { "file": "whoosh_01", "time": 2.5, "level": -12 }
+      ]
+    },
+    "dialogue": {
+      "name": "对话场景",
+      "bgmLevel": -20,
+      "bgmCategory": "01_daily",
+      "sfxChain": [
+        { "file": "ambient_indoor", "time": 0, "level": -25 }
+      ]
+    },
+    "battle": {
+      "name": "战斗场景",
+      "bgmLevel": -16,
+      "bgmCategory": "02_battle",
+      "sfxFrequency": "每 2-3 秒一个",
+      "sfxChain": [
+        { "file": "whoosh", "level": -12 },
+        { "file": "punch/kick", "level": -12 },
+        { "file": "impact", "level": -12 }
+      ]
+    },
+    "emotional": {
+      "name": "情感场景",
+      "bgmLevel": -18,
+      "bgmCategory": "03_sad",
+      "sfxChain": [
+        { "file": "heartbeat_slow", "level": -20, "optional": true }
+      ]
+    },
+    "ending": {
+      "name": "悬念结尾",
+      "bgmLevel": -18,
+      "bgmCategory": "04_suspense",
+      "fadeDuration": 3,
+      "sfxChain": [
+        { "file": "blackscreen_boom", "level": -10 }
+      ]
+    }
+  },
+  
+  "genreMapping": {
+    "复仇逆袭": {
+      "bgmCategories": ["02_battle", "04_suspense", "05_epic"],
+      "sfxCategories": ["01_action", "04_transition"]
+    },
+    "霸总甜宠": {
+      "bgmCategories": ["01_daily", "06_romantic", "03_sad"],
+      "sfxCategories": ["03_emotion", "10_foley"]
+    },
+    "玄幻修仙": {
+      "bgmCategories": ["05_epic", "07_fantasy", "02_battle"],
+      "sfxCategories": ["05_special", "07_fantasy", "01_action"]
+    },
+    "都市职场": {
+      "bgmCategories": ["01_daily", "07_motivational"],
+      "sfxCategories": ["10_foley", "03_emotion"]
+    },
+    "悬疑推理": {
+      "bgmCategories": ["04_suspense", "08_dark", "03_sad"],
+      "sfxCategories": ["08_horror", "04_transition"]
+    },
+    "科幻未来": {
+      "bgmCategories": ["10_electronic", "05_epic"],
+      "sfxCategories": ["06_scifi", "01_action"]
+    }
+  },
+  
+  "processingChain": {
+    "noiseReduction": {
+      "enabled": true,
+      "threshold": -40
+    },
+    "eq": {
+      "voice": {
+        "boost": [ { "freq": 2000, "gain": 3 }, { "freq": 5000, "gain": 3 } ],
+        "cut": [ { "freq": 200, "gain": -3 } ]
+      },
+      "bgm": {
+        "cut": [ { "freq": 1000, "gain": -3 }, { "freq": 3000, "gain": -3 } ]
+      }
+    },
+    "compression": {
+      "voice": {
+        "ratio": 3,
+        "threshold": -20,
+        "attack": 5,
+        "release": 50
+      },
+      "bgm": {
+        "ratio": 2,
+        "threshold": -25
+      }
+    },
+    "limiter": {
+      "ceiling": -1
+    },
+    "loudnessNormalization": {
+      "target": -14,
+      "unit": "LUFS"
+    }
+  },
+  
+  "assetPaths": {
+    "sfx": "~/sfx_assets",
+    "bgm": "~/bgm_assets",
+    "templates": "~/ai-video/assets/audio/templates",
+    "exports": "~/ai-video/assets/audio/exports"
+  },
+  
+  "copyright": {
+    "cc0Sources": ["Pixabay", "Mixkit"],
+    "attributionRequired": ["MusMus", "魔王魂", "H-MixGALLERY"],
+    "attributionTemplate": "音效素材：Pixabay / Mixkit\nBGM: MusMus (https://musmus.main.jp/) / 魔王魂 (https://maoudamashii.jokersounds.com/)"
+  }
+}

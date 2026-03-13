@@ -1,0 +1,38 @@
+# 动态时长缩放 (Dynamic Shot Scaling) Implementation Plan
+
+## Problem Description
+目前系统在通过大模型解析时，会给每个 `shot` 分配一个基于文本字数的“预估时长 (estimated duration)”。但在后续调用火山引擎 TTS 接口生成真实的音频后，系统仅更新了 [scene](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts#198-209) 级别的 `timeline` 和 `audio` 时长，**没有**按比例更新嵌套的 `scene.shots` 数据。这导致后续如果有基于 `shot` 进行视频渲染或展示的逻辑，时长数据将不准确。
+
+## Proposed Changes
+
+### 1. [src/lib/services/chapterProcessor/audioService.ts](file:///Users/dcy/ai-video/src/lib/services/chapterProcessor/audioService.ts)
+负责首次生成/批量生成章节音频的核心服务。需要在计算完 `scene.timeline.duration` 后，按比例缩放 `scene.shots` 内所有 `shot.duration`。
+
+#### [MODIFY] audioService.ts
+- 找到 `globalTime += audioData.duration;` 和 `globalTime += duration;` 附近计算 `scene.timeline` 完成后的逻辑（大概 235 行和 268 行处），注入针对 `scene.shots` 的重缩放函数。
+- 向后兼容的旧模式（非 dialogue 模式中 `scene.timeline` 此时可能尚未重新计算，需要在适当位置添加）。
+
+```typescript
+if (scene.shots && scene.shots.length > 0) {
+  const llmTotal = scene.shots.reduce((sum, s) => sum + s.duration, 0);
+  if (llmTotal > 0) {
+    const scale = duration / llmTotal;
+    scene.shots.forEach(s => s.duration = Number((s.duration * scale).toFixed(3)));
+  }
+}
+```
+
+### 2. [src/app/api/chapters/[id]/regenerate-audio/route.ts](file:///Users/dcy/ai-video/src/app/api/chapters/%5Bid%5D/regenerate-audio/route.ts)
+负责在前端界面点击“重新生成音频”时的逻辑。
+#### [MODIFY] regenerate-audio/route.ts
+- 当 `narrationResult.data.duration` 回来，或者 `dialogueResult` 返回后，更新 scene 的时长并同理等比缩放各个关联 `shot` 的时长。
+
+## Verification Plan
+
+### Automated Tests
+目前没有发现相关的自动化测试，但可以在运行后通过查看存储在 MongoDB 中的 Project JSON 数据或前端接口请求返回值来确认。
+
+### Manual Verification
+1. 在网页界面提交一个章节的解析与音频生成。
+2. 观察解析完成后的 `shots` 时长总和。
+3. 观察 TTS 音频生成完毕后，数据库内或前端界面拉取到的该章节下对应 [scene](file:///Users/dcy/ai-video/src/lib/langchain/chains/chapterParser/3-imagePrompt.ts#198-209) 内各 `shots` 的 `duration` 是否发生了等比例变化（由于缩放并保留小数，总和可能由于精度稍微偏差一点点，这是正常的，也可以修复到完美对应）。

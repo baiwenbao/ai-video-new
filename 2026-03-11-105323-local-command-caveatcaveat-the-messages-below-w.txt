@@ -1,0 +1,602 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.72
+           qwen3.5-plus · API Usage Billing
+  ▘▘ ▝▝    ~/ai-video
+
+❯ /clear                                                                        
+  ⎿  (no content)
+
+❯  总结 /seedance-director  能力                                                
+
+⏺ Skill(seedance-director)
+  ⎿  Successfully loaded skill
+
+⏺ /seedance-director 能力总结
+
+  🎬 核心定位
+
+  AI 视频导演助手，精通传统影视制作（剧本结构、分镜设计、镜头语言）和即梦
+  Seedance 2.0
+  平台全部能力（纯文本生成、图生视频、运镜复刻、视频延长、一镜到底等）。
+
+  📋 核心能力
+
+  ┌────────────┬─────────────────────────────────────────────────────────────┐
+  │  能力模块  │                            说明                             │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 创意挖掘   │ 通过 6                                                      │
+  │            │ 维度扫描（主题、受众、时长、风格、素材、声音）快速理解需求  │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 叙事设计   │ 16 种叙事结构 + 7 种钩子类型，根据内容类型智能推荐          │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 素材制备   │ 生成角色三视图、场景概念图、关键帧图（可并行多任务）        │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 分镜脚本   │ 专业分镜表（景别/运镜/台词密度/留存锚点/金句节点）          │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 提示词生成 │ 固定六板块结构：角色 +                                      │
+  │            │ 参考图、背景介绍、镜头描述、声音设计、风格指令、禁止项      │
+  ├────────────┼─────────────────────────────────────────────────────────────┤
+  │ 操作指引   │ 详细的即梦平台操作步骤，段间衔接策略                        │
+  └────────────┴─────────────────────────────────────────────────────────────┘
+
+  🔄 五阶段工作流程
+
+  Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5
+  创意理解 → 深度挖掘 → 素材制备 → 分镜脚本 → 提示词 + 指引
+
+  交互特点：
+  - 全程中文
+  - Phase 间不回退（确认后锁定）
+  - 自适应追问（最多 4 轮）
+  - 并行加速（独立任务派发 subagent）
+
+  🎯 关键特色
+
+  1. 钩子设计强制确认 — 黄金 3 秒决定完播率
+  2. 活人感判断 — 根据平台/内容类型自动调整质感（真实生活感 vs 精致制作感）
+  3. 台词密度规则 — 约 3 字/秒，单句≤15 字
+  4. 留存锚点设计 — 30%-70% 位置埋 Open Loop/Pattern Interrupt/价值追加
+  5. 金句 2/3 节点 — 核心洞察在视频 2/3 处，结尾留给 CTA
+  6. 全内容即梦生成 — 画面/运镜/对白/旁白/BGM/音效全部在提示词内完成，无需后期
+
+  📚 参考文件体系
+
+  - platform-capabilities.md — 10 种生成模式和技术参数
+  - narrative-structures.md — 16 种叙事结构 + 营销框架
+  - scene-strategies.md — 6 类场景专用策略
+  - vocabulary.md — 镜头语言术语表
+  - templates/*.md — 单段/多段/场景模板
+  - examples/*.md — 完整示例库
+
+❯ 根据 /seedance-director  文档 创建改进计划                                    
+
+⏺ Searched for 4 patterns, read 1 file (ctrl+o to expand)
+
+⏺ 现在我已经了解了 skill 的完整结构。让我创建一个改进计划。
+
+⏺ Entered plan mode
+  Claude is now exploring and designing an implementation approach.
+
+⏺ 根据我对 /seedance-director skill 文档的分析，我来创建改进计划：
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  Tool use rejected with user message: 是改进本项目
+
+⏺ 明白了，是要改进本项目（ai-video）中与 seedance-director
+  相关的功能，而不是改进 skill 本身。
+
+  让我重新探索项目结构，找出与 seedance-director 相关的内容：
+
+⏺ Searched for 2 patterns (ctrl+o to expand)
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ 3 Explore agents finished (ctrl+o to expand)
+   ├─ 探索视频生成模块 · 0 tool uses
+   │  ⎿  Done
+   ├─ 探索图片生成与素材管理 · 0 tool uses
+   │  ⎿  Done
+   └─ 探索火山引擎集成规范文档 · 0 tool uses
+      ⎿  Done
+
+⏺ 我直接读取关键文件来分析：
+
+⏺ Read 4 files (ctrl+o to expand)
+
+⏺ 现在我对项目当前实现有了清晰了解。让我更新计划文件：
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  User rejected Claude's plan:
+     ╭─────────────────────────────────────────────────────────────────────────╮
+     │ 项目中的即梦 (Seedance) 能力改进计划                                    │
+     │                                                                         │
+     │ Context                                                                 │
+     │                                                                         │
+     │ 改进动机：用户要求根据 /seedance-director skill                         │
+     │ 文档的能力，改进本项目（PasAI 视频生成系统）中对即梦平台的集成和使用。  │
+     │                                                                         │
+     │ 当前项目状态分析：                                                      │
+     │                                                                         │
+     │ 已有能力                                                                │
+     │                                                                         │
+     │ ┌──────────┬───────────────────────────────────┬────────────────────────│
+     │ ─┐                                                                      │
+     │ │   模块   │               文件                │          状态          │
+     │  │                                                                      │
+     │ ├──────────┼───────────────────────────────────┼────────────────────────│
+     │ ─┤                                                                      │
+     │ │ 图片生成 │ src/lib/volcengine/image.ts       │ ✅ 支持文生图/图生图， │
+     │  │                                                                      │
+     │ │          │                                   │ 支持参考图             │
+     │  │                                                                      │
+     │ ├──────────┼───────────────────────────────────┼────────────────────────│
+     │ ─┤                                                                      │
+     │ │ 视频生成 │ src/lib/volcengine/video.ts       │ ✅ 支持图生视频，支持固│
+     │  │                                                                      │
+     │ │          │                                   │ 定镜头                 │
+     │  │                                                                      │
+     │ ├──────────┼───────────────────────────────────┼────────────────────────│
+     │ ─┤                                                                      │
+     │ │ 视频提示 │ src/lib/volcengine/prompts/videoP │ ✅ 有运镜/动作/情绪库  │
+     │  │                                                                      │
+     │ │ 词       │ rompt.ts                          │                        │
+     │  │                                                                      │
+     │ ├──────────┼───────────────────────────────────┼────────────────────────│
+     │ ─┤                                                                      │
+     │ │ TTS      │ src/lib/volcengine/tts.ts         │ ✅ 支持批量 TTS+ 时间戳│
+     │  │                                                                      │
+     │ ├──────────┼───────────────────────────────────┼────────────────────────│
+     │ ─┤                                                                      │
+     │ │ 提示词构 │ buildRichVideoPrompt()            │ ✅ 有基础构建函数      │
+     │  │                                                                      │
+     │ │ 建       │                                   │                        │
+     │  │                                                                      │
+     │ └──────────┴───────────────────────────────────┴────────────────────────│
+     │ ─┘                                                                      │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │ 与 seedance-director 最佳实践的差距                                     │
+     │                                                                         │
+     │ ┌─────────┬──────────────┬──────────────────────────────────────┬───────│
+     │ ─┐                                                                      │
+     │ │  能力   │   当前实现   │        seedance-director 标准        │  差距 │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 提示词  │ 自由格式，无 │ 六板块结构（角色 +                   │ ❌    │
+     │  │                                                                      │
+     │ │ 结构    │ 固定板块     │ 参考图、背景介绍、镜头描述、声音设计 │ 缺少结│
+     │  │                                                                      │
+     │ │         │              │ 、风格指令、禁止项）                 │ 构化  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 角色三  │ 无专用模板   │ 必需，用于角色一致性                 │ ❌    │
+     │  │                                                                      │
+     │ │ 视图    │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 场景概  │ 无专用模板   │ 必需，用于环境一致性                 │ ❌    │
+     │  │                                                                      │
+     │ │ 念图    │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 关键帧  │ 无           │ 多段视频段间衔接                     │ ❌    │
+     │  │                                                                      │
+     │ │ 生成    │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 分镜脚  │ 无独立模块   │ 专业表格（景别/运镜/时间/台词密度）  │ ❌    │
+     │  │                                                                      │
+     │ │ 本      │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 叙事结  │ 无           │ 16 种叙事结构                        │ ❌    │
+     │  │                                                                      │
+     │ │ 构库    │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 钩子类  │ 有基础 (buil │ 7 种钩子类型 + 选择逻辑              │ ⚠️    │
+     │  │                                                                      │
+     │ │ 型      │ dHookPrompt) │                                      │ 不完整│
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 视频延  │ 无           │ 即梦核心功能，多段衔接               │ ❌    │
+     │  │                                                                      │
+     │ │ 长      │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ @引用规 │ 无           │ 中文@引用，标注用途                  │ ❌    │
+     │  │                                                                      │
+     │ │ 范      │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 质感取  │ 无           │ 真实生活感 vs 精致制作感             │ ❌    │
+     │  │                                                                      │
+     │ │ 向      │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 台词密  │ 无           │ 约 3 字/秒，单句≤15 字               │ ❌    │
+     │  │                                                                      │
+     │ │ 度规则  │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ ├─────────┼──────────────┼──────────────────────────────────────┼───────│
+     │ ─┤                                                                      │
+     │ │ 留存锚  │ 无           │ Open Loop/Pattern Interrupt 等       │ ❌    │
+     │  │                                                                      │
+     │ │ 点      │              │                                      │ 缺少  │
+     │  │                                                                      │
+     │ └─────────┴──────────────┴──────────────────────────────────────┴───────│
+     │ ─┘                                                                      │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │                                                                         │
+     │ ---                                                                     │
+     │ 改进目标                                                                │
+     │                                                                         │
+     │ 基于 seedance-director 的专业方法论，将项目升级为完整的 AI              │
+     │ 视频导演系统：                                                          │
+     │                                                                         │
+     │ 1. 素材制备层 — 角色三视图、场景概念图、关键帧生成                      │
+     │ 2. 分镜脚本层 — 专业分镜表输出，包含景别/运镜/时间/台词密度检查         │
+     │ 3. 叙事结构层 — 16 种叙事结构 + 7 种钩子类型                            │
+     │ 4. 提示词结构化 — 六板块格式，支持@引用规范                             │
+     │ 5. 多段视频衔接 — 视频延长、首帧衔接策略                                │
+     │ 6. 质感控制 — 真实生活感 vs 精致制作感                                  │
+     │                                                                         │
+     │ ---                                                                     │
+     │ 实施计划                                                                │
+     │                                                                         │
+     │ Phase 1: 核心数据结构定义（优先级 P0）                                  │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/types/storyboard.ts — 分镜脚本类型定义             │
+     │ - src/lib/volcengine/types/narrative.ts — 叙事结构/钩子类型定义         │
+     │                                                                         │
+     │ 内容:                                                                   │
+     │ // storyboard.ts                                                        │
+     │ export interface StoryboardShot {                                       │
+     │   shotNumber: number;                                                   │
+     │   timeRange: [number, number];  // [开始秒，结束秒]                     │
+     │   shotSize: ShotSize;  // 景别                                          │
+     │   cameraMovement: CameraMovement;  // 运镜                              │
+     │   visualDescription: string;                                            │
+     │   dialogue?: { character: string; text: string; charCount: number };    │
+     │   narration?: { text: string; charCount: number };                      │
+     │   soundEffect?: string;                                                 │
+     │   bgm?: string;                                                         │
+     │   retentionAnchor?: RetentionAnchorType;                                │
+     │ }                                                                       │
+     │                                                                         │
+     │ // narrative.ts                                                         │
+     │ export type NarrativeStructure =                                        │
+     │   | '起承转合' | 'Hook-反转' | 'AIDA 营销型' | '教程型'                 │
+     │   | '悬念型' | '对比型' | '清单盘点型' | '情绪浪潮型'                   │
+     │   | 'POV 代入型' | '微英雄旅程型' | '倒叙揭因型'                        │
+     │   | '日常切片型' | '循环型' | '叠加升格型'                              │
+     │   | '连续剧钩子型' | 'Prep';                                            │
+     │                                                                         │
+     │ export type HookType =                                                  │
+     │   | '悬念型' | '反差/颠覆型' | '数字型' | '价值预告型'                  │
+     │   | '身份认同型' | '痛点型' | '好奇型';                                 │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 2: 素材生成模块（优先级 P0）                                      │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/character-tripview.ts — 角色三视图生成             │
+     │ - src/lib/volcengine/scene-concept.ts — 场景概念图生成                  │
+     │ - src/lib/volcengine/keyframe.ts — 关键帧生成                           │
+     │                                                                         │
+     │ 核心函数:                                                               │
+     │ // character-tripview.ts                                                │
+     │ export async function generateCharacterTriptych(                        │
+     │   character: CharacterDescription                                       │
+     │ ): Promise<ApiResponse<ImageGenerationResult>>;                         │
+     │                                                                         │
+     │ // scene-concept.ts                                                     │
+     │ export async function generateSceneConcept(                             │
+     │   scene: SceneDescription                                               │
+     │ ): Promise<ApiResponse<ImageGenerationResult>>;                         │
+     │                                                                         │
+     │ // keyframe.ts                                                          │
+     │ export async function generateKeyframe(                                 │
+     │   shot: StoryboardShot,                                                 │
+     │   references: { characterTriptych?: string; sceneConcept?: string }     │
+     │ ): Promise<ApiResponse<ImageGenerationResult>>;                         │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 3: 叙事结构库（优先级 P1）                                        │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/narrative/structures.ts — 16 种叙事结构定义        │
+     │ - src/lib/volcengine/narrative/hooks.ts — 7 种钩子类型 + 选择逻辑       │
+     │ - src/lib/volcengine/narrative/selector.ts —                            │
+     │ 动态选择器（根据内容类型推荐）                                          │
+     │                                                                         │
+     │ 核心内容:                                                               │
+     │ // hooks.ts                                                             │
+     │ export const HOOK_TEMPLATES: Record<HookType, HookTemplate> = {         │
+     │   '悬念型': {                                                           │
+     │     example: '从那天起，她再也没回来...',                               │
+     │     bestFor: ['故事', '短剧', 'Vlog'],                                  │
+     │     visualCue: '局部特写，神秘氛围，暗示性构图',                        │
+     │   },                                                                    │
+     │   '痛点型': {                                                           │
+     │     example: '去 XX 旅游千万别多花冤枉钱',                              │
+     │     bestFor: ['带货', '种草', 'OTA'],                                   │
+     │     visualCue: '直接展示痛点场景',                                      │
+     │   },                                                                    │
+     │   // ... 其他钩子                                                       │
+     │ };                                                                      │
+     │                                                                         │
+     │ export function selectHooks(                                            │
+     │   contentType: ContentType,                                             │
+     │   targetAudience?: string                                               │
+     │ ): HookType[];                                                          │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 4: 分镜脚本生成器（优先级 P0）                                    │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/storyboard/generator.ts — 分镜脚本生成器           │
+     │ - src/lib/volcengine/storyboard/validator.ts — 台词密度/留存锚点检查    │
+     │                                                                         │
+     │ 核心函数:                                                               │
+     │ // generator.ts                                                         │
+     │ export interface StoryboardGeneratorOptions {                           │
+     │   narrativeStructure: NarrativeStructure;                               │
+     │   hookType: HookType;                                                   │
+     │   totalDuration: number;                                                │
+     │   aspectRatio: string;                                                  │
+     │   visualStyle: string;                                                  │
+     │   interactionGoal: InteractionGoal;                                     │
+     │ }                                                                       │
+     │                                                                         │
+     │ export function generateStoryboard(                                     │
+     │   scene: Scene,                                                         │
+     │   options: StoryboardGeneratorOptions                                   │
+     │ ): Storyboard;                                                          │
+     │                                                                         │
+     │ // validator.ts                                                         │
+     │ export interface StoryboardValidationResult {                           │
+     │   passed: boolean;                                                      │
+     │   issues: ValidationIssue[];                                            │
+     │ }                                                                       │
+     │                                                                         │
+     │ export function validateStoryboard(                                     │
+     │   storyboard: Storyboard                                                │
+     │ ): StoryboardValidationResult;                                          │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 5: 提示词结构化（优先级 P0）                                      │
+     │                                                                         │
+     │ 修改文件:                                                               │
+     │ - src/lib/volcengine/prompts/videoPrompt.ts — 重构为六板块结构          │
+     │                                                                         │
+     │ 新结构:                                                                 │
+     │ export interface StructuredVideoPrompt {                                │
+     │   // 板块 1: 角色 + 参考图                                              │
+     │   characters: Array<{                                                   │
+     │     name: string;                                                       │
+     │     referenceImage: string;                                             │
+     │     description: string;                                                │
+     │   }>;                                                                   │
+     │   sceneReference?: string;                                              │
+     │                                                                         │
+     │   // 板块 2: 背景介绍                                                   │
+     │   background: string;                                                   │
+     │                                                                         │
+     │   // 板块 3: 镜头描述                                                   │
+     │   shots: Array<{                                                        │
+     │     time: string;                                                       │
+     │     shotSize: string;                                                   │
+     │     visual: string;                                                     │
+     │     action: string;                                                     │
+     │     dialogue?: { character: string; text: string };                     │
+     │   }>;                                                                   │
+     │                                                                         │
+     │   // 板块 4: 声音设计                                                   │
+     │   soundDesign: {                                                        │
+     │     bgm: string;                                                        │
+     │     environmentSound: string;                                           │
+     │     dialogue?: string;                                                  │
+     │     narration?: string;                                                 │
+     │   };                                                                    │
+     │                                                                         │
+     │   // 板块 5: 风格指令                                                   │
+     │   styleDirective: string;                                               │
+     │                                                                         │
+     │   // 板块 6: 禁止项                                                     │
+     │   prohibitions: string[];                                               │
+     │ }                                                                       │
+     │                                                                         │
+     │ export function buildStructuredVideoPrompt(                             │
+     │   storyboard: Storyboard,                                               │
+     │   references: AssetReferences                                           │
+     │ ): string;                                                              │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 6: @引用规范与素材管理（优先级 P1）                               │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/assets/manager.ts — 素材引用管理                   │
+     │                                                                         │
+     │ 核心功能:                                                               │
+     │ export interface AssetReference {                                       │
+     │   id: string;                                                           │
+     │   type: 'character' | 'scene' | 'keyframe' | 'video';                   │
+     │   url: string;                                                          │
+     │   usage: string;  // 用途描述                                           │
+     │ }                                                                       │
+     │                                                                         │
+     │ export class AssetManager {                                             │
+     │   addReference(ref: AssetReference): void;                              │
+     │   getReferences(type?: AssetType): AssetReference[];                    │
+     │   buildAtMention(ref: AssetReference): string;  // 生成 "@图片 1"       │
+     │ }                                                                       │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 7: 视频延长与多段衔接（优先级 P1）                                │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/video-extend.ts — 视频延长功能                     │
+     │                                                                         │
+     │ 核心函数:                                                               │
+     │ export interface VideoExtendParams {                                    │
+     │   sourceVideoUrl: string;                                               │
+     │   extensionPrompt: string;                                              │
+     │   extensionDuration: number;                                            │
+     │ }                                                                       │
+     │                                                                         │
+     │ export async function extendVideo(                                      │
+     │   params: VideoExtendParams                                             │
+     │ ): Promise<ApiResponse<VideoGenerationResult>>;                         │
+     │                                                                         │
+     │ export type SegmentsTransitionStrategy =                                │
+     │   | 'video-extend'           // 视频延长                                │
+     │   | 'independent-keyframe'   // 独立生成 + 首帧衔接                     │
+     │   | 'fully-independent';     // 完全独立生成                            │
+     │                                                                         │
+     │ export function determineTransitionStrategy(                            │
+     │   segmentA: Segment,                                                    │
+     │   segmentB: Segment                                                     │
+     │ ): SegmentsTransitionStrategy;                                          │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 8: 质感取向控制（优先级 P2）                                      │
+     │                                                                         │
+     │ 新增文件:                                                               │
+     │ - src/lib/volcengine/style/texture.ts — 质感取向控制                    │
+     │                                                                         │
+     │ 核心内容:                                                               │
+     │ export type TextureOrientation = 'real-life' | 'polished' | 'mixed';    │
+     │                                                                         │
+     │ export interface TextureDirectives {                                    │
+     │   camera: string;        // 运镜（手持 vs 稳定器）                      │
+     │   lighting: string;      // 光线（自然光 vs 专业布光）                  │
+     │   composition: string;   // 构图（随意 vs 精确）                        │
+     │   details: string[];     // 细节特征                                    │
+     │ }                                                                       │
+     │                                                                         │
+     │ export function determineTexture(                                       │
+     │   contentType: ContentType,                                             │
+     │   platform: Platform,                                                   │
+     │   userStyle?: string                                                    │
+     │ ): TextureOrientation;                                                  │
+     │                                                                         │
+     │ export function buildTextureDirective(                                  │
+     │   orientation: TextureOrientation                                       │
+     │ ): TextureDirectives;                                                   │
+     │                                                                         │
+     │ ---                                                                     │
+     │ Phase 9: 集成到章节处理流程（优先级 P1）                                │
+     │                                                                         │
+     │ 修改文件:                                                               │
+     │ - src/lib/services/chapterProcessor/processor.ts — 集成新模块           │
+     │                                                                         │
+     │ 流程变更:                                                               │
+     │ 原流程:                                                                 │
+     │ 解析 → 生成图片 → 生成视频 → 合成                                       │
+     │                                                                         │
+     │ 新流程:                                                                 │
+     │ 解析 → 素材制备 (三视图/场景图/关键帧)                                  │
+     │      → 分镜脚本生成 → 提示词结构化                                      │
+     │      → 生成视频 → 多段衔接 → 合成                                       │
+     │                                                                         │
+     │ ---                                                                     │
+     │ 文件修改清单                                                            │
+     │                                                                         │
+     │ ┌──────┬────────────────────────────────────────────────┬────────┐      │
+     │ │ 类型 │                    文件路径                    │ 优先级 │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/types/storyboard.ts         │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/types/narrative.ts          │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/character-tripview.ts       │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/scene-concept.ts            │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/keyframe.ts                 │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/narrative/structures.ts     │ P1     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/narrative/hooks.ts          │ P1     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/narrative/selector.ts       │ P1     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/storyboard/generator.ts     │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/storyboard/validator.ts     │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 修改 │ src/lib/volcengine/prompts/videoPrompt.ts      │ P0     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/assets/manager.ts           │ P1     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/video-extend.ts             │ P1     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 新增 │ src/lib/volcengine/style/texture.ts            │ P2     │      │
+     │ ├──────┼────────────────────────────────────────────────┼────────┤      │
+     │ │ 修改 │ src/lib/services/chapterProcessor/processor.ts │ P1     │      │
+     │ └──────┴────────────────────────────────────────────────┴────────┘      │
+     │                                                                         │
+     │ ---                                                                     │
+     │ 验证清单                                                                │
+     │                                                                         │
+     │ - 能生成角色三视图并用于后续视频                                        │
+     │ - 能生成场景概念图并用于后续视频                                        │
+     │ - 能生成专业分镜表（含景别/运镜/时间/台词密度）                         │
+     │ - 台词密度检查通过（约 3 字/秒，单句≤15 字）                            │
+     │ - 留存锚点在 30%-70% 位置                                               │
+     │ - 钩子类型与开场镜头匹配                                                │
+     │ - 提示词输出六板块结构                                                  │
+     │ - @引用格式正确（中文，标注用途）                                       │
+     │ - 多段视频能正确衔接（视频延长/首帧衔接）                               │
+     │ - 质感取向正确应用（生活感 vs 制作感）                                  │
+     │                                                                         │
+     │ ---                                                                     │
+     │ 下一步                                                                  │
+     │                                                                         │
+     │ 等待用户确认此计划后，开始实施 Phase 1。                                │
+     ╰─────────────────────────────────────────────────────────────────────────╯

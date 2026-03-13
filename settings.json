@@ -1,0 +1,7 @@
+{    
+    "env": {
+        "ANTHROPIC_AUTH_TOKEN": "sk-sp-9780a259e11c43c2b8e697d1f92b5538",
+        "ANTHROPIC_BASE_URL": "https://coding.dashscope.aliyuncs.com/apps/anthropic",
+        "ANTHROPIC_MODEL": "qwen3.5-plus"
+    }
+}
